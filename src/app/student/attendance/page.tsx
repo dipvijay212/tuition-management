@@ -5,12 +5,14 @@ import { PageHeader } from "@/components/shared/page-header";
 import { DataTable } from "@/components/shared/data-table";
 import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { pageParams } from "@/lib/utilities/query";
 import { formatDate } from "@/lib/utilities/format";
 import { CheckCircle, XCircle, Clock, Percent } from "lucide-react";
 
 export const metadata: Metadata = { title: "My Attendance" };
 
-export default async function StudentAttendancePage() {
+export default async function StudentAttendancePage(props: PageProps<"/student/attendance">) {
+  const { page, pageSize, from, to } = pageParams(await props.searchParams, 30);
   const session = await requireRole("student");
   if (!session.institute) {
     return (
@@ -52,8 +54,11 @@ export default async function StudentAttendancePage() {
       </div>
 
       <DataTable
-        rows={records ?? []}
+        rows={(records ?? []).slice(from, to + 1)}
         rowKey={(r) => r.id}
+        total={total}
+        page={page}
+        pageSize={pageSize}
         empty={{
           title: "No attendance records yet",
           description: "Your attendance will appear here once marked by your teacher.",

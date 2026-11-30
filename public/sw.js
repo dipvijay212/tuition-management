@@ -28,7 +28,7 @@ self.addEventListener("activate", (event) => {
           }
         })
       )
-    )
+    ).then(() => self.registration.navigationPreload?.enable())
   );
   self.clients.claim();
 });
@@ -46,7 +46,7 @@ self.addEventListener("fetch", (event) => {
   // HTML page navigations -> Network first, fallback to offline.html
   if (req.mode === "navigate") {
     event.respondWith(
-      fetch(req).catch(async () => {
+      Promise.resolve(event.preloadResponse).then((preloaded) => preloaded || fetch(req)).catch(async () => {
         const cache = await caches.open(CACHE_NAME);
         const cached = await cache.match(req);
         if (cached) return cached;

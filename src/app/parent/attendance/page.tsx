@@ -5,12 +5,14 @@ import { PageHeader } from "@/components/shared/page-header";
 import { DataTable } from "@/components/shared/data-table";
 import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { pageParams } from "@/lib/utilities/query";
 import { formatDate } from "@/lib/utilities/format";
 import { CheckCircle, XCircle, Percent } from "lucide-react";
 
 export const metadata: Metadata = { title: "Children Attendance" };
 
-export default async function ParentAttendancePage() {
+export default async function ParentAttendancePage(props: PageProps<"/parent/attendance">) {
+  const { page, pageSize, from, to } = pageParams(await props.searchParams, 30);
   await requireRole("parent");
   const records = await familyAttendance();
 
@@ -33,8 +35,11 @@ export default async function ParentAttendancePage() {
       </div>
 
       <DataTable
-        rows={records ?? []}
+        rows={(records ?? []).slice(from, to + 1)}
         rowKey={(r) => r.id}
+        total={total}
+        page={page}
+        pageSize={pageSize}
         empty={{
           title: "No attendance records found",
           description: "Attendance records for your children will appear here.",

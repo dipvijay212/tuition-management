@@ -8,9 +8,9 @@ type Shell = { unread: number; avatarUrl: string | null; logoUrl: string | null 
 
 /** Server wrapper used by every portal layout: verifies role, then renders the shell. */
 export async function PortalLayout({ role, children }: { role: AppRole; children: React.ReactNode }) {
-  const s = await requireRole(role);
-  // Independent calls run in parallel.
-  const [shell, institutes] = await Promise.all([
+  // Independent calls run in parallel (a signed-out visitor is redirected by requireRole either way).
+  const [s, shell, institutes] = await Promise.all([
+    requireRole(role),
     api<Shell>("/notifications/shell").catch((): Shell => ({ unread: 0, avatarUrl: null, logoUrl: null })),
     api<MyInstitute[]>("/auth/institutes").catch((): MyInstitute[] => []),
   ]);

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Loader2, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -11,11 +11,14 @@ function useParamSetter() {
   const pathname = usePathname();
   const sp = useSearchParams();
   const [pending, start] = useTransition();
-  const set = (updates: Record<string, string | null>) => {
+  const set = (updates: Record<string, string | null>, optimistic?: () => void) => {
     const next = new URLSearchParams(sp);
     for (const [k, v] of Object.entries(updates)) if (v) next.set(k, v); else next.delete(k);
     next.delete("page");
-    start(() => router.replace(`${pathname}${next.size ? `?${next}` : ""}`));
+    start(() => {
+      optimistic?.();
+      router.replace(`${pathname}${next.size ? `?${next}` : ""}`);
+    });
   };
   return { set, sp, pending };
 }
@@ -42,9 +45,11 @@ export function SearchInput({ placeholder = "Search…", param = "q", className 
 }
 
 export function SelectFilter({ param, options, allLabel = "All", label }: { param: string; options: { value: string; label: string }[]; allLabel?: string; label: string }) {
-  const { set, sp } = useParamSetter();
+  const { set, sp, pending } = useParamSetter();
+  // Show the new choice immediately, while the list is still loading.
+  const [value, setValue] = useOptimistic(sp.get(param) ?? "");
   return (
-    <select aria-label={label} value={sp.get(param) ?? ""} onChange={(e) => set({ [param]: e.target.value || null })} className="h-10 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+    <select aria-label={label} aria-busy={pending} value={value} onChange={(e) => set({ [param]: e.target.value || null }, () => setValue(e.target.value))} className="h-10 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-busy:animate-pulse">
       <option value="">{label}: {allLabel}</option>
       {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>
