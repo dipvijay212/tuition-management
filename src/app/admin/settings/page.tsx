@@ -13,13 +13,14 @@ export const metadata: Metadata = { title: "Settings" };
 export default async function SettingsPage(props: PageProps<"/admin/settings">) {
   const ctx = await requireRole("admin");
   const sp = await props.searchParams;
-  const { institute, settings, years, grades, logoUrl, smtp } = await api<{
+  const { institute, settings, years, grades, logoUrl, smtp, parentPassword } = await api<{
     institute: Tables<"institutes"> | null;
     settings: Tables<"institute_settings"> | null;
     years: Tables<"academic_years">[];
     grades: Tables<"grading_rules">[];
     logoUrl: string | null;
     smtp: SmtpStatus;
+    parentPassword?: { set: boolean; updated_at: string | null };
   }>("/settings");
   if (!institute || !settings) throw new Error("Institute settings are missing. Please contact support.");
   return (
@@ -33,6 +34,7 @@ export default async function SettingsPage(props: PageProps<"/admin/settings">) 
         years={years ?? []}
         grades={grades ?? []}
         smtpConfig={smtp}
+        parentPassword={parentPassword ?? { set: false, updated_at: null }}
       />
     </>
   );

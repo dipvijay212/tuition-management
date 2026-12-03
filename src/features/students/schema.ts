@@ -69,3 +69,32 @@ export const accountsStep = z.object({
 
 export const admissionSchema = studentStep.and(guardiansStep).and(academicStep).and(feesStep).and(accountsStep);
 export type AdmissionInput = z.input<typeof admissionSchema>;
+
+// ---------- Bulk admission ----------
+/** One row of the bulk admission grid: a student and their primary parent. */
+export const bulkRowSchema = z.object({
+  full_name: z.string().trim().min(2, "Student name is required").max(100),
+  date_of_birth: studentStep.shape.date_of_birth,
+  gender: z.enum(["", "male", "female", "other"]).optional(),
+  phone: optPhone,
+  email: optEmail,
+  guardian_name: z.string().trim().min(2, "Parent name is required").max(100),
+  guardian_phone: phone,
+  guardian_email: optEmail,
+  relationship: z.string().trim().min(1).default("father"),
+});
+export type BulkRow = z.input<typeof bulkRowSchema>;
+
+/** Settings applied to every student in the bulk admission. */
+export const bulkCommonSchema = z.object({
+  class_id: z.uuid("Select a class"),
+  academic_year_id: z.string().optional(),
+  admission_date: date,
+  batch_ids: z.array(z.string()),
+  subject_ids: z.array(z.string()),
+  capacity_override_reason: opt,
+  fee_structure_ids: z.array(z.string()),
+  create_parent_login: z.boolean(),
+});
+export type BulkCommon = z.input<typeof bulkCommonSchema>;
+export const BULK_MAX_ROWS = 100;

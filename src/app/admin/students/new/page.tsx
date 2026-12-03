@@ -21,7 +21,7 @@ export default async function NewStudentAdmissionPage() {
     batches: { id: string; name: string; class_id: string; capacity: number | null; student_batches: { status: string }[] }[];
     structures: Pick<Tables<"fee_structures">, "id" | "name" | "class_id" | "fee_type" | "category" | "total_amount" | "installments" | "default_due_day" | "discount_eligible">[];
     discounts: Pick<Tables<"discounts">, "id" | "name" | "discount_type" | "value">[];
-    settings: { default_due_day: number; current_academic_year_id: string | null } | null;
+    settings: { default_due_day: number; current_academic_year_id: string | null; parent_login_mode?: "invite" | "common_password" } | null;
   };
   const { classes, years, subjects, batches, structures, discounts, settings } = await api<Opts>("/students/admission-options");
 
@@ -54,6 +54,7 @@ export default async function NewStudentAdmissionPage() {
           today: todayIn(ctx.timezone),
           defaultDueDay: settings?.default_due_day ?? 10,
           currentYear: settings?.current_academic_year_id ?? null,
+          parentLoginMode: settings?.parent_login_mode === "common_password" ? "common_password" : "invite",
           classes,
           years: years ?? [],
           subjects: subjects ?? [],

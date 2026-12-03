@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { UserPlus } from "lucide-react";
+import { UserPlus, Users } from "lucide-react";
 import { requireRole } from "@/lib/auth/session";
 import { api } from "@/lib/api/server";
 import type { Tables } from "@/types/database";
@@ -31,7 +31,11 @@ export default async function StudentsPage(props: PageProps<"/admin/students">) 
   const newBtn = <Button nativeButton={false} render={<Link href="/admin/students/new" />}><UserPlus /> New admission</Button>;
   return (
     <>
-      <PageHeader title="Students" description={`${count ?? 0} student record(s)`} actions={newBtn} />
+      <PageHeader
+        title="Students"
+        description={`${count ?? 0} student record(s)`}
+        actions={<div className="flex flex-wrap gap-2"><Button variant="outline" nativeButton={false} render={<Link href="/admin/students/bulk" />}><Users /> Bulk admission</Button>{newBtn}</div>}
+      />
       <FilterBar>
         <SearchInput placeholder="Search name, admission no., mobile" />
         <SelectFilter param="class" label="Class" options={(classes ?? []).map((c) => ({ value: c.id, label: c.name }))} />

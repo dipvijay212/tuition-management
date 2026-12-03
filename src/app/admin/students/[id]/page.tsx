@@ -42,6 +42,7 @@ export default async function StudentProfile(props: PageProps<"/admin/students/[
     allBatches: { id: string; name: string; capacity: number | null; student_batches: { status: string }[] }[];
     audit: { id: number; action: string; created_at: string; reason: string | null }[];
     urls: Record<string, string>;
+    parentLoginMode: "invite" | "common_password" | null;
   };
   const [r, perf] = await Promise.all([
     api<Detail>(`/students/${encodeURIComponent(id)}`).catch(() => null),
@@ -55,6 +56,7 @@ export default async function StudentProfile(props: PageProps<"/admin/students/[
     wrap(r.results), wrap(r.docs), wrap(r.history), wrap(r.subjects), wrap(r.allBatches), wrap(r.audit),
   ];
   const docUrls: Record<string, string | null> = r.urls;
+  const commonPassword = r.parentLoginMode === "common_password";
   const photo = s.photo_path ? (docUrls[s.photo_path] ?? null) : null;
   const att = summary.data?.[0];
   const obl = obligations.data ?? [];
@@ -129,7 +131,16 @@ export default async function StudentProfile(props: PageProps<"/admin/students/[
                   <div className="flex items-center justify-between gap-2"><div className="font-medium">{p.guardians.full_name} <span className="text-sm font-normal text-muted-foreground">· {titleCase(p.relationship)}</span></div><div className="flex gap-1">{p.is_primary && <StatusBadge status="active" label="Primary" tone="primary" />}{p.is_emergency_contact && <StatusBadge status="x" label="Emergency" tone="warning" />}</div></div>
                   <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground"><span className="flex items-center gap-1"><Phone className="size-3.5" />{p.guardians.phone}{p.guardians.alt_phone && `, ${p.guardians.alt_phone}`}</span>{p.guardians.email && <span className="flex items-center gap-1"><Mail className="size-3.5" />{p.guardians.email}</span>}</div>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    {p.guardians.profile_id ? (
+                    {commonPassword ? (
+                      p.guardians.profile_id ? (
+                        <>
+                          <StatusBadge status="active" label="Parent login enabled" />
+                          <LoginButton kind="parent" id={p.guardians.id} label="Reset to common password" />
+                        </>
+                      ) : (
+                        <LoginButton kind="parent" id={p.guardians.id} label="Create login (common password)" />
+                      )
+                    ) : p.guardians.profile_id ? (
                       <>
                         <StatusBadge status="active" label="Parent login enabled" />
                         <LoginButton kind="parent" id={p.guardians.id} label="Resend invitation email" disabledReason={p.guardians.email ? undefined : "Add an email to invite this parent"} />

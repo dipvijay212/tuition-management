@@ -22,6 +22,8 @@ import { admitStudent } from "./actions";
 type Opt = { id: string; name: string };
 export type AdmissionOptions = {
   today: string; defaultDueDay: number; currentYear: string | null;
+  /** 'invite' = email invitation (parent email required); 'common_password' = mobile + common password (email optional). */
+  parentLoginMode: "invite" | "common_password";
   classes: Opt[]; years: Opt[];
   subjects: (Opt & { class_id: string | null })[];
   batches: (Opt & { class_id: string; capacity: number | null; enrolled: number })[];
@@ -57,7 +59,8 @@ export function AdmissionWizard({ o }: { o: AdmissionOptions }) {
       fees: [], create_parent_login: true, create_student_login: false,
     },
   });
-  const { register, control, formState: { errors }, setValue, trigger, getValues } = form;
+  const { register, control, formState: { errors }, setValue, setError, trigger, getValues } = form;
+  const inviteMode = o.parentLoginMode === "invite";
   const guardians = useFieldArray({ control, name: "guardians" });
   const fees = useFieldArray({ control, name: "fees" });
   const classId = useWatch({ control, name: "class_id" });
@@ -72,8 +75,19 @@ export function AdmissionWizard({ o }: { o: AdmissionOptions }) {
     setServerError(null);
     const ok = await trigger(STEP_FIELDS[step], { shouldFocus: true });
     if (step === 1 && ok && getValues("guardians").filter((g) => g.is_primary).length !== 1) { setServerError("Mark exactly one parent/guardian as the primary contact."); return; }
+    if (step === 1 && ok && !parentEmailOk()) return;
     if (step === 2 && ok && fullBatches.length && !(getValues("capacity_override_reason") ?? "").trim()) { setServerError("A selected batch is full. Enter a capacity override reason or choose another batch."); return; }
     if (ok) setStep((s) => Math.min(s + 1, STEPS.length - 1));
+  };
+
+  /** Invitation mode needs the primary parent's email when a parent login is requested. */
+  const parentEmailOk = () => {
+    if (!inviteMode || !getValues("create_parent_login")) return true;
+    const gs = getValues("guardians");
+    const i = Math.max(0, gs.findIndex((g) => g.is_primary));
+    if (gs[i]?.email?.trim()) return true;
+    setError(`guardians.${i}.email`, { type: "required", message: "Email is required to send the parent portal invitation" }, { shouldFocus: true });
+    return false;
   };
 
   const addStructure = (id: string) => {
@@ -87,6 +101,7 @@ export function AdmissionWizard({ o }: { o: AdmissionOptions }) {
     setServerError(null);
     const valid = await trigger();
     if (!valid) { setServerError("Some details are invalid. Please go back and check each step."); return; }
+    if (!parentEmailOk()) { setStep(1); setServerError("Add the primary parent's email, or turn off the parent portal login."); return; }
     const res = await admitStudent(getValues());
     if (!res.ok) { setServerError(res.error); return; }
     toast.success(res.message, { description: res.data?.notes.join(" · ") || undefined, duration: 8000 });
@@ -140,7 +155,7 @@ export function AdmissionWizard({ o }: { o: AdmissionOptions }) {
                 <div className="space-y-1.5"><Label htmlFor={`g${i}r`}>Relationship</Label><select id={`g${i}r`} className={selectClass} {...register(`guardians.${i}.relationship`)}>{["father", "mother", "guardian", "grandparent", "sibling", "other"].map((r) => <option key={r} value={r}>{titleCase(r)}</option>)}</select></div>
                 <div className="space-y-1.5"><Label htmlFor={`g${i}p`}>Mobile <span className="text-destructive">*</span></Label><Input id={`g${i}p`} type="tel" {...register(`guardians.${i}.phone`)} /><Err msg={errors.guardians?.[i]?.phone?.message} /></div>
                 <div className="space-y-1.5"><Label htmlFor={`g${i}a`}>Alternative mobile</Label><Input id={`g${i}a`} type="tel" {...register(`guardians.${i}.alt_phone`)} /><Err msg={errors.guardians?.[i]?.alt_phone?.message} /></div>
-                <div className="space-y-1.5"><Label htmlFor={`g${i}e`}>Email</Label><Input id={`g${i}e`} type="email" {...register(`guardians.${i}.email`)} /><Err msg={errors.guardians?.[i]?.email?.message} /></div>
+                <div className="space-y-1.5"><Label htmlFor={`g${i}e`}>Email {inviteMode && values.create_parent_login && values.guardians?.[i]?.is_primary ? <span className="text-destructive">*</span> : <span className="font-normal text-muted-foreground">(optional)</span>}</Label><Input id={`g${i}e`} type="email" {...register(`guardians.${i}.email`)} /><Err msg={errors.guardians?.[i]?.email?.message} /></div>
                 <div className="flex flex-wrap items-end gap-4 text-sm">
                   <label className="flex items-center gap-2"><input type="radio" name="primary" checked={!!values.guardians?.[i]?.is_primary} onChange={() => guardians.fields.forEach((_, j) => setValue(`guardians.${j}.is_primary`, j === i))} className="accent-primary" /> Primary contact</label>
                   <label className="flex items-center gap-2"><input type="checkbox" {...register(`guardians.${i}.is_emergency_contact`)} className="accent-primary" /> Emergency</label>
@@ -148,6 +163,17 @@ export function AdmissionWizard({ o }: { o: AdmissionOptions }) {
                 </div>
               </div>
             ))}
+            <label className="flex items-start gap-3 rounded-lg border p-3 text-sm">
+              <input type="checkbox" {...register("create_parent_login")} className="mt-0.5 accent-primary" />
+              <span>
+                <span className="font-medium">Create parent portal login</span>
+                <span className="block text-muted-foreground">
+                  {inviteMode
+                    ? "An invitation is emailed to the primary parent to set a password. Their email is required."
+                    : "The primary parent signs in with their mobile number and the common password set in Settings. Email is optional."}
+                </span>
+              </span>
+            </label>
           </CardContent>
         </Card>
       )}
@@ -258,9 +284,9 @@ export function AdmissionWizard({ o }: { o: AdmissionOptions }) {
             </CardContent>
           </Card>
           <Card>
-            <CardHeader><CardTitle>Account invitations</CardTitle><CardDescription>Invitations are emailed with a link to set a password.</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Logins</CardTitle><CardDescription>Student invitations are emailed with a link to set a password.</CardDescription></CardHeader>
             <CardContent className="space-y-3 text-sm">
-              <label className="flex items-start gap-3 rounded-lg border p-3"><input type="checkbox" {...register("create_parent_login")} className="mt-0.5 accent-primary" /><span><span className="font-medium">Invite primary parent</span><span className="block text-muted-foreground">{values.guardians?.find((g) => g?.is_primary)?.email || "Primary parent has no email; no invitation will be sent."}</span></span></label>
+              <div className="rounded-lg border p-3"><span className="font-medium">Parent portal login</span><span className="block text-muted-foreground">{!values.create_parent_login ? "Not created (you can create it later from the student profile)." : inviteMode ? `Invitation emailed to ${values.guardians?.find((g) => g?.is_primary)?.email ?? ""}` : `Mobile ${values.guardians?.find((g) => g?.is_primary)?.phone ?? ""} + common password`}</span></div>
               <label className="flex items-start gap-3 rounded-lg border p-3"><input type="checkbox" {...register("create_student_login")} className="mt-0.5 accent-primary" /><span><span className="font-medium">Invite student</span><span className="block text-muted-foreground">{values.email || "Student has no email."}</span></span></label>
             </CardContent>
           </Card>

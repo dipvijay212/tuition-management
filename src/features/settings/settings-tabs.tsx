@@ -17,6 +17,7 @@ import { InstallAppCard } from "@/components/shared/pwa-install";
 import { formatDate, DAYS } from "@/lib/utilities/format";
 import { saveAcademicYear, saveEmailSettings, saveGradingRules, saveInstituteProfile, savePolicies } from "./actions";
 import { TestEmailDialog } from "./test-email-dialog";
+import { ParentLoginCard } from "./parent-login-card";
 import type { Tables } from "@/types/database";
 import type { SmtpStatus } from "./types";
 
@@ -26,6 +27,7 @@ type Props = {
   years: Tables<"academic_years">[];
   grades: Tables<"grading_rules">[];
   smtpConfig?: SmtpStatus;
+  parentPassword: { set: boolean; updated_at: string | null };
 };
 
 const TIMEZONES = ["Asia/Kolkata", "Asia/Dubai", "Asia/Singapore", "Europe/London", "America/New_York", "UTC"];
@@ -39,13 +41,14 @@ function Toggle({ name, label, defaultChecked, hint }: { name: string; label: st
   );
 }
 
-export function SettingsTabs({ institute, settings: s, years, grades, smtpConfig }: Props) {
+export function SettingsTabs({ institute, settings: s, years, grades, smtpConfig, parentPassword }: Props) {
   return (
     <Tabs defaultValue="profile" className="gap-6">
       <TabsList className="max-w-full justify-start overflow-x-auto [scrollbar-width:none]">
         <TabsTrigger value="profile">Institute profile</TabsTrigger>
         <TabsTrigger value="years">Academic years</TabsTrigger>
         <TabsTrigger value="policies">Fees & policies</TabsTrigger>
+        <TabsTrigger value="parents">Parent portal</TabsTrigger>
         <TabsTrigger value="email">Email &amp; SMTP</TabsTrigger>
         <TabsTrigger value="grading">Grading</TabsTrigger>
         <TabsTrigger value="app">App &amp; PWA</TabsTrigger>
@@ -163,6 +166,15 @@ export function SettingsTabs({ institute, settings: s, years, grades, smtpConfig
             </>
           )}
         </ActionForm>
+      </TabsContent>
+
+      <TabsContent value="parents">
+        <ParentLoginCard
+          mode={s.parent_login_mode === "common_password" ? "common_password" : "invite"}
+          passwordSet={parentPassword.set}
+          passwordUpdatedAt={parentPassword.updated_at}
+          minLength={s.min_password_length}
+        />
       </TabsContent>
 
       <TabsContent value="email">
