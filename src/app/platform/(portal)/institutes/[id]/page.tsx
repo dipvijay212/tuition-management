@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { requirePlatform } from "@/lib/auth/session";
-import { api } from "@/lib/api/server";
+import { api, ApiError } from "@/lib/api/server";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { ErrorState } from "@/components/shared/states";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate, formatDateTime, formatINR, titleCase } from "@/lib/utilities/format";
 import { ACCESS, bytesText, limitText, storageText, type Access } from "@/features/platform/format";
@@ -44,7 +47,25 @@ function eventText(e: Detail["events"][number]) {
 export default async function InstituteDetail(props: { params: Promise<{ id: string }> }) {
   await requirePlatform();
   const { id } = await props.params;
-  const [d, plans] = await Promise.all([api<Detail>(`/platform/institutes/${encodeURIComponent(id)}`), api<PlanOption[]>("/platform/plans")]);
+  let d: Detail;
+  let plans: PlanOption[];
+  try {
+    [d, plans] = await Promise.all([api<Detail>(`/platform/institutes/${encodeURIComponent(id)}`), api<PlanOption[]>("/platform/plans")]);
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 404 || e.status === 400)) {
+      return (
+        <>
+          <PageHeader back={{ href: "/platform/institutes", label: "Institutes" }} title="Institute not found" />
+          <ErrorState
+            title="Institute not found"
+            description={e.message || "This institute does not exist or may have been removed."}
+            action={<Button nativeButton={false} render={<Link href="/platform/institutes" />}>Back to institutes</Button>}
+          />
+        </>
+      );
+    }
+    throw e;
+  }
   const a = d.access;
   const suspended = d.institute.status !== "active";
   return (

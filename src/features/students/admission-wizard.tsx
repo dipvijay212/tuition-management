@@ -16,7 +16,7 @@ import { selectClass } from "@/components/shared/form";
 import { cn } from "@/lib/utils";
 import { formatDate, formatINR, titleCase } from "@/lib/utilities/format";
 import { FEE_TYPE_LABEL, previewInstallments, type FeeType } from "@/lib/calculations/fees";
-import { admissionSchema, type AdmissionInput } from "./schema";
+import { admissionSchema, STUDENT_MEDIUMS, type AdmissionInput } from "./schema";
 import { admitStudent } from "./actions";
 
 type Opt = { id: string; name: string };
@@ -55,7 +55,7 @@ export function AdmissionWizard({ o }: { o: AdmissionOptions }) {
     defaultValues: {
       full_name: "", date_of_birth: "", gender: "", blood_group: "", phone: "", email: "", address: "", city: "", state: "Gujarat", pin_code: "",
       guardians: [{ full_name: "", phone: "", alt_phone: "", email: "", relationship: "father", is_primary: true, is_emergency_contact: true }],
-      admission_no: "", admission_date: o.today, school_name: "", class_id: "", academic_year_id: o.currentYear ?? "", subject_ids: [], batch_ids: [], capacity_override_reason: "", previous_academics: "",
+      admission_no: "", admission_date: o.today, school_name: "", medium: "", class_id: "", academic_year_id: o.currentYear ?? "", subject_ids: [], batch_ids: [], capacity_override_reason: "", previous_academics: "",
       fees: [], create_parent_login: true, create_student_login: false,
     },
   });
@@ -186,7 +186,8 @@ export function AdmissionWizard({ o }: { o: AdmissionOptions }) {
             <div className="space-y-1.5"><Label htmlFor="academic_year_id">Academic year</Label><select id="academic_year_id" className={selectClass} {...register("academic_year_id")}><option value="">—</option>{o.years.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</select></div>
             <div className="space-y-1.5"><Label htmlFor="admission_date">Admission date <span className="text-destructive">*</span></Label><Controller control={control} name="admission_date" render={({ field }) => <DateInput id="admission_date" max={o.today} name={field.name} value={field.value ?? ""} onChange={(e) => field.onChange(e.target.value)} onBlur={field.onBlur} aria-invalid={!!errors.admission_date} />} /><Err msg={errors.admission_date?.message} /></div>
             <div className="space-y-1.5"><Label htmlFor="admission_no">Admission number</Label><Input id="admission_no" placeholder="Auto-generated" {...register("admission_no")} /><p className="text-xs text-muted-foreground">Leave blank to generate automatically.</p></div>
-            <div className="space-y-1.5 md:col-span-2"><Label htmlFor="school_name">School name</Label><Input id="school_name" {...register("school_name")} /></div>
+            <div className="space-y-1.5"><Label htmlFor="school_name">School name</Label><Input id="school_name" {...register("school_name")} /></div>
+            <div className="space-y-1.5"><Label htmlFor="medium">Medium</Label><select id="medium" className={selectClass} {...register("medium")}><option value="">—</option>{STUDENT_MEDIUMS.map((m) => <option key={m} value={m}>{m}</option>)}</select></div>
             <div className="space-y-1.5 md:col-span-2">
               <Label>Batches</Label>
               {!classId ? <p className="text-sm text-muted-foreground">Select a class first.</p> : classBatches.length === 0 ? <p className="text-sm text-muted-foreground">No active batches for this class.</p> : (
@@ -276,6 +277,7 @@ export function AdmissionWizard({ o }: { o: AdmissionOptions }) {
                 <div><dt className="text-muted-foreground">Student</dt><dd className="font-medium">{values.full_name}</dd></div>
                 <div><dt className="text-muted-foreground">Date of birth</dt><dd>{formatDate(values.date_of_birth)}</dd></div>
                 <div><dt className="text-muted-foreground">Class</dt><dd>{o.classes.find((c) => c.id === values.class_id)?.name}</dd></div>
+                <div><dt className="text-muted-foreground">Medium</dt><dd>{values.medium || "—"}</dd></div>
                 <div><dt className="text-muted-foreground">Admission date</dt><dd>{formatDate(values.admission_date)}</dd></div>
                 <div className="col-span-2"><dt className="text-muted-foreground">Batches</dt><dd>{o.batches.filter((b) => batchIds.includes(b.id)).map((b) => b.name).join(", ") || "None"}</dd></div>
                 <div className="col-span-2"><dt className="text-muted-foreground">Parents</dt><dd>{values.guardians?.map((g) => `${g?.full_name} (${titleCase(g?.relationship)}, ${g?.phone})${g?.is_primary ? " – primary" : ""}`).join("; ")}</dd></div>

@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ActionForm, Field, NativeSelect } from "@/components/shared/form";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { saveGuardian, updateStudent } from "./actions";
+import { STUDENT_MEDIUMS } from "./schema";
 import type { Tables } from "@/types/database";
 
 type G = { id: string; full_name: string; phone: string; alt_phone: string | null; email: string | null };
@@ -27,6 +28,14 @@ export function StudentEditForm({ s, classes, subjects, guardians }: { s: Tables
               <Field label="Mobile" name="phone" error={errors.phone}><Input id="phone" name="phone" defaultValue={s.phone ?? ""} /></Field>
               <Field label="Email" name="email" error={errors.email}><Input id="email" name="email" type="email" defaultValue={s.email ?? ""} /></Field>
               <Field label="School" name="school_name"><Input id="school_name" name="school_name" defaultValue={s.school_name ?? ""} /></Field>
+              <Field label="Medium" name="medium">
+                <NativeSelect id="medium" name="medium" defaultValue={s.medium ?? ""}>
+                  <option value="">—</option>
+                  {(s.medium && !STUDENT_MEDIUMS.includes(s.medium as (typeof STUDENT_MEDIUMS)[number]) ? [s.medium, ...STUDENT_MEDIUMS] : STUDENT_MEDIUMS).map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                </NativeSelect>
+              </Field>
               <Field label="Class" name="class_id"><NativeSelect id="class_id" name="class_id" defaultValue={s.class_id ?? ""}><option value="">—</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</NativeSelect></Field>
               <Field label="Address" name="address" className="md:col-span-2"><Textarea id="address" name="address" rows={2} defaultValue={s.address ?? ""} /></Field>
               <Field label="Subjects" name="subject_ids" className="md:col-span-2">

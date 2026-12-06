@@ -20,7 +20,7 @@ export async function admitStudent(input: AdmissionInput): Promise<ActionResult<
     student: {
       full_name: v.full_name, date_of_birth: v.date_of_birth || null, gender: v.gender || null, blood_group: v.blood_group || null,
       address: v.address || null, city: v.city || null, state: v.state || null, pin_code: v.pin_code || null, phone: v.phone || null, email: v.email || null,
-      school_name: v.school_name || null, class_id: v.class_id, academic_year_id: v.academic_year_id || null, subject_ids: v.subject_ids,
+      school_name: v.school_name || null, medium: v.medium || null, class_id: v.class_id, academic_year_id: v.academic_year_id || null, subject_ids: v.subject_ids,
       admission_date: v.admission_date, previous_academics: v.previous_academics || null, admission_no: v.admission_no || null,
     },
     guardians: v.guardians.map((g) => ({ ...g, alt_phone: g.alt_phone || null, email: g.email || null })),
@@ -57,7 +57,7 @@ export async function admitStudentsBulk(commonIn: BulkCommon, rowsIn: BulkRow[])
   const c = common.data;
   const items = rows.data.map((r) => ({
     student: {
-      full_name: r.full_name, date_of_birth: r.date_of_birth || null, gender: r.gender || null, phone: r.phone || null, email: r.email || null,
+      full_name: r.full_name, date_of_birth: r.date_of_birth || null, gender: r.gender || null, medium: r.medium || null, phone: r.phone || null, email: r.email || null,
       class_id: c.class_id, academic_year_id: c.academic_year_id || null, subject_ids: c.subject_ids, admission_date: c.admission_date,
     },
     guardians: [{ full_name: r.guardian_name, phone: r.guardian_phone, email: r.guardian_email || null, alt_phone: null, relationship: r.relationship, is_primary: true, is_emergency_contact: true }],
@@ -84,7 +84,7 @@ export const updateStudent = makeAction({
     id: z.uuid(), full_name: requiredText("Student name", 100), date_of_birth: optionalText, gender: z.enum(["", "male", "female", "other"]).optional(),
     blood_group: optionalText, phone: optionalPhone, email: optionalEmail, address: optionalText, city: optionalText, state: optionalText,
     pin_code: z.string().trim().optional().refine((v) => !v || /^\d{6}$/.test(v), "PIN code must be 6 digits"),
-    school_name: optionalText, class_id: z.string().optional(), subject_ids: z.array(z.uuid()), previous_academics: optionalText,
+    school_name: optionalText, medium: optionalText, class_id: z.string().optional(), subject_ids: z.array(z.uuid()), previous_academics: optionalText,
   }),
   handler: async (v) => {
     const { id, ...rest } = v;

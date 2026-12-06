@@ -7,6 +7,8 @@ const optEmail = z.string().trim().toLowerCase().optional().refine((v) => !v || 
 const opt = z.string().trim().optional();
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date");
 
+export const STUDENT_MEDIUMS = ["English", "Gujarati", "Marathi", "Hindi"] as const;
+
 export const studentStep = z.object({
   full_name: z.string().trim().min(2, "Student name is required").max(100),
   date_of_birth: z.string().optional().refine((v) => !v || (/^\d{4}-\d{2}-\d{2}$/.test(v) && v < new Date().toISOString().slice(0, 10)), "Enter a valid past date"),
@@ -35,6 +37,7 @@ export const academicStep = z.object({
   admission_no: z.string().trim().max(30).optional(),
   admission_date: date,
   school_name: opt,
+  medium: opt,
   class_id: z.uuid("Select a class"),
   academic_year_id: z.string().optional(),
   subject_ids: z.array(z.string()),
@@ -76,6 +79,7 @@ export const bulkRowSchema = z.object({
   full_name: z.string().trim().min(2, "Student name is required").max(100),
   date_of_birth: studentStep.shape.date_of_birth,
   gender: z.enum(["", "male", "female", "other"]).optional(),
+  medium: opt,
   phone: optPhone,
   email: optEmail,
   guardian_name: z.string().trim().min(2, "Parent name is required").max(100),

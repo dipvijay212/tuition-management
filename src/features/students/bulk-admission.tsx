@@ -13,7 +13,7 @@ import { FormAlert } from "@/components/shared/form-alert";
 import { selectClass } from "@/components/shared/form";
 import { cn } from "@/lib/utils";
 import { formatINR, titleCase } from "@/lib/utilities/format";
-import { BULK_MAX_ROWS, bulkRowSchema, type BulkRow } from "./schema";
+import { BULK_MAX_ROWS, bulkRowSchema, STUDENT_MEDIUMS, type BulkRow } from "./schema";
 import { admitStudentsBulk, type BulkAdmitResult } from "./actions";
 import type { AdmissionOptions } from "./admission-wizard";
 
@@ -27,6 +27,7 @@ const COLS: Col[] = [
   { key: "guardian_phone", label: "Parent mobile", required: true, width: "min-w-32", placeholder: "98XXXXXXXX" },
   { key: "date_of_birth", label: "Date of birth", width: "min-w-32", placeholder: "DD/MM/YYYY" },
   { key: "gender", label: "Gender", width: "min-w-24" },
+  { key: "medium", label: "Medium", width: "min-w-28" },
   { key: "relationship", label: "Relation", width: "min-w-28" },
   { key: "guardian_email", label: "Parent email", width: "min-w-48" },
   { key: "phone", label: "Student mobile", width: "min-w-32" },
@@ -34,7 +35,7 @@ const COLS: Col[] = [
 const RELATIONS = ["father", "mother", "guardian", "grandparent", "sibling", "other"];
 
 let nextKey = 1;
-const emptyRow = (): Row => ({ key: nextKey++, full_name: "", guardian_name: "", guardian_phone: "", date_of_birth: "", gender: "", relationship: "father", guardian_email: "", phone: "", email: "" });
+const emptyRow = (): Row => ({ key: nextKey++, full_name: "", guardian_name: "", guardian_phone: "", date_of_birth: "", gender: "", medium: "", relationship: "father", guardian_email: "", phone: "", email: "" });
 const isBlank = (r: Row) => COLS.every((c) => c.key === "relationship" || !r[c.key].trim());
 
 /** Accept DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY or YYYY-MM-DD; return YYYY-MM-DD, "" for empty, null if unreadable. */
@@ -65,10 +66,16 @@ function toRelation(v: string): string {
   if (["mom", "mummy", "mum"].includes(s)) return "mother";
   return RELATIONS.includes(s) ? s : "guardian";
 }
+function toMedium(v: string): string {
+  const s = v.trim();
+  const hit = STUDENT_MEDIUMS.find((m) => m.toLowerCase() === s.toLowerCase());
+  return hit ?? s;
+}
 /** Clean a pasted/imported cell into the value the column expects. */
 function cellValue(col: keyof BulkRow, v: string): string {
   const s = v.trim();
   if (col === "gender") return toGender(s);
+  if (col === "medium") return toMedium(s);
   if (col === "relationship") return toRelation(s);
   if (col === "date_of_birth") { const iso = toIsoDate(s); return iso === null ? s : iso; }
   return s;
@@ -168,7 +175,7 @@ export function BulkAdmission({ o }: { o: AdmissionOptions }) {
   };
 
   const downloadTemplate = () => {
-    const csv = [COLS.map((c) => c.label).join(","), "Aarav Patel,Rajesh Patel,9876543210,15/06/2012,Male,Father,rajesh@example.com,"].join("\n");
+    const csv = [COLS.map((c) => c.label).join(","), "Aarav Patel,Rajesh Patel,9876543210,15/06/2012,Male,English,Father,rajesh@example.com,"].join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: "bulk-admission-template.csv" });
     a.click();
@@ -193,7 +200,7 @@ export function BulkAdmission({ o }: { o: AdmissionOptions }) {
       if (emailRequired && !r.guardian_email.trim()) rowErr.guardian_email = "Parent email is required for the invitation";
       if (!res.success) for (const i of res.error.issues) rowErr[i.path[0] as keyof BulkRow] ??= i.message;
       if (Object.keys(rowErr).length) errs[r.key] = rowErr;
-      else payload.push({ full_name: r.full_name, date_of_birth: candidate.date_of_birth, gender: r.gender as BulkRow["gender"], phone: r.phone, email: r.email, guardian_name: r.guardian_name, guardian_phone: r.guardian_phone, guardian_email: r.guardian_email, relationship: r.relationship });
+      else payload.push({ full_name: r.full_name, date_of_birth: candidate.date_of_birth, gender: r.gender as BulkRow["gender"], medium: r.medium, phone: r.phone, email: r.email, guardian_name: r.guardian_name, guardian_phone: r.guardian_phone, guardian_email: r.guardian_email, relationship: r.relationship });
     }
     setErrors(errs);
     const bad = Object.keys(errs).length;
@@ -357,6 +364,10 @@ export function BulkAdmission({ o }: { o: AdmissionOptions }) {
                             {c.key === "gender" ? (
                               <select {...common} value={r.gender} onChange={(e) => update(r.key, "gender", e.target.value)}>
                                 <option value="">—</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option>
+                              </select>
+                            ) : c.key === "medium" ? (
+                              <select {...common} value={r.medium} onChange={(e) => update(r.key, "medium", e.target.value)}>
+                                <option value="">—</option>{STUDENT_MEDIUMS.map((m) => <option key={m} value={m}>{m}</option>)}
                               </select>
                             ) : c.key === "relationship" ? (
                               <select {...common} value={r.relationship} onChange={(e) => update(r.key, "relationship", e.target.value)}>

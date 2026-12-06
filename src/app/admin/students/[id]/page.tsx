@@ -105,6 +105,7 @@ export default async function StudentProfile(props: PageProps<"/admin/students/[
                 <Info label="Mobile" value={s.phone} />
                 <Info label="Email" value={s.email} />
                 <Info label="School" value={s.school_name} />
+                <Info label="Medium" value={s.medium} />
                 <Info label="Academic year" value={s.academic_years?.name} />
                 <Info label="Admission date" value={formatDate(s.admission_date)} />
                 <div className="col-span-2"><Info label="Address" value={[s.address, s.city, s.state, s.pin_code].filter(Boolean).join(", ")} /></div>
