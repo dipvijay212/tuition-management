@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   poweredByHeader: false,
   experimental: {
+    // Going back to a page opened in the last 30 s is instant (kept in this browser tab's memory only).
+    // Server actions that revalidate, and sign-in/out, clear it, so people always see their own changes.
+    staleTimes: { dynamic: 30 },
     serverActions: {
       bodySizeLimit: "26mb",
       allowedOrigins: [

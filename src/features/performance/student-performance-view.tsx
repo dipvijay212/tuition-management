@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import {
   TrendingUp,
   BarChart3,
@@ -14,13 +15,17 @@ import {
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { StudentPerformanceData } from "./types";
 import { PerformanceSummaryCards } from "./performance-summary-cards";
-import { PerformanceTrendChart } from "./performance-trend-chart";
 import { SubjectMasteryCards } from "./subject-mastery-cards";
-import { SubjectProgressionChart } from "./subject-progression-chart";
 import { ExamHistoryTable } from "./exam-history-table";
 import { ProgressJourneyCard } from "./progress-journey-card";
+
+// The chart library is large: load it after the summary is on screen.
+const chartLoading = () => <Skeleton className="h-80 rounded-xl" />;
+const PerformanceTrendChart = dynamic(() => import("./performance-trend-chart").then((m) => m.PerformanceTrendChart), { ssr: false, loading: chartLoading });
+const SubjectProgressionChart = dynamic(() => import("./subject-progression-chart").then((m) => m.SubjectProgressionChart), { ssr: false, loading: chartLoading });
 
 export function StudentPerformanceView({ data }: { data: StudentPerformanceData }) {
   const { student, summary, timeline, subject_trends } = data;

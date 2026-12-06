@@ -137,3 +137,17 @@ export async function getSmtpStatusAction(): Promise<ActionResult<{
     return { ok: false, error: friendlyError(e) };
   }
 }
+
+/** Parent portal login mode; `password` is only sent when the admin types a new common password. */
+export async function saveParentLogin(input: { mode: "invite" | "common_password"; password?: string }): Promise<ActionResult> {
+  try {
+    await assertRole("admin");
+    const v = z.object({ mode: z.enum(["invite", "common_password"]), password: z.string().max(72, "Password is too long").optional() }).parse(input);
+    const r = await api<{ message: string }>("/settings/parent-login", { method: "PUT", body: { mode: v.mode, password: v.password || null } });
+    revalidatePath("/admin/settings");
+    revalidatePath("/admin/students", "layout");
+    return { ok: true, message: r.message };
+  } catch (e) {
+    return { ok: false, error: friendlyError(e) };
+  }
+}

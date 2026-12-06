@@ -20,6 +20,7 @@ export async function recentNotifications(): Promise<{ ok: true; items: BellItem
 export async function markRead(id: string): Promise<void> {
   await assertRole("admin", "teacher", "student", "parent");
   await api(`/notifications/${encodeURIComponent(id)}/read`, { method: "POST", body: {} });
+  revalidatePath("/", "layout");
 }
 
 export async function markAllRead(): Promise<ActionResult> {
@@ -36,6 +37,7 @@ export async function setPreference(type: string, inApp: boolean): Promise<Actio
     await assertRole("admin", "teacher", "student", "parent");
     if (!(OPTIONAL_TYPES as readonly string[]).includes(type)) return { ok: false, error: "This notification type cannot be turned off." };
     const r = await api<{ message: string }>("/notifications/preferences", { method: "PUT", body: { type, in_app: inApp } });
+    revalidatePath("/", "layout");
     return { ok: true, message: r.message };
   } catch (e) { return { ok: false, error: friendlyError(e) }; }
 }

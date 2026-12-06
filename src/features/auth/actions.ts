@@ -1,4 +1,5 @@
 "use server";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { api, ApiError, clearSessionCookie, clientMeta, setSessionCookie } from "@/lib/api/server";
@@ -223,6 +224,7 @@ export async function switchInstituteAction(instituteId: string): Promise<{ erro
   } catch (e) {
     return { error: errorOf(e) };
   }
+  revalidatePath("/", "layout"); // nothing from the previous institute may stay in the browser cache
   redirect(res.home);
 }
 

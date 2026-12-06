@@ -6,7 +6,7 @@ import { assertRole } from "@/lib/auth/session";
 import { friendlyError, type ActionResult } from "@/lib/utilities/errors";
 import { makeAction } from "@/lib/utilities/action";
 import { fieldErrors, optionalEmail, optionalPhone, optionalText, requiredText } from "@/lib/validations/common";
-import { admissionSchema, type AdmissionInput } from "./schema";
+import { admissionSchema, bulkCommonSchema, bulkRowSchema, BULK_MAX_ROWS, type AdmissionInput, type BulkCommon, type BulkRow } from "./schema";
 import { todayIn } from "@/lib/utilities/format";
 
 export async function admitStudent(input: AdmissionInput): Promise<ActionResult<{ id: string; admission_no: string; notes: string[] }>> {
@@ -35,6 +35,43 @@ export async function admitStudent(input: AdmissionInput): Promise<ActionResult<
     const r = await api<{ message: string; id: string; admission_no: string; notes: string[] }>("/students/admit", { method: "POST", body: payload });
     revalidatePath("/admin/students");
     return { ok: true, message: r.message, data: { id: r.id, admission_no: r.admission_no, notes: r.notes } };
+  } catch (e) {
+    return { ok: false, error: friendlyError(e) };
+  }
+}
+
+export type BulkAdmitResult = { index: number; ok: true; id: string; admission_no: string; full_name: string } | { index: number; ok: false; error: string };
+
+/** Admit many students with the same class/batch/fees. Each row succeeds or fails on its own. */
+export async function admitStudentsBulk(commonIn: BulkCommon, rowsIn: BulkRow[]): Promise<ActionResult<{ results: BulkAdmitResult[] }>> {
+  try { await assertRole("admin"); } catch (e) { return { ok: false, error: (e as Error).message }; }
+  const common = bulkCommonSchema.safeParse(commonIn);
+  if (!common.success) return { ok: false, error: common.error.issues[0].message };
+  if (!rowsIn.length) return { ok: false, error: "Add at least one student." };
+  if (rowsIn.length > BULK_MAX_ROWS) return { ok: false, error: `You can admit at most ${BULK_MAX_ROWS} students at a time.` };
+  const rows = z.array(bulkRowSchema).safeParse(rowsIn);
+  if (!rows.success) {
+    const issue = rows.error.issues[0];
+    return { ok: false, error: `Row ${Number(issue.path[0]) + 1}: ${issue.message}` };
+  }
+  const c = common.data;
+  const items = rows.data.map((r) => ({
+    student: {
+      full_name: r.full_name, date_of_birth: r.date_of_birth || null, gender: r.gender || null, phone: r.phone || null, email: r.email || null,
+      class_id: c.class_id, academic_year_id: c.academic_year_id || null, subject_ids: c.subject_ids, admission_date: c.admission_date,
+    },
+    guardians: [{ full_name: r.guardian_name, phone: r.guardian_phone, email: r.guardian_email || null, alt_phone: null, relationship: r.relationship, is_primary: true, is_emergency_contact: true }],
+    batch_ids: c.batch_ids,
+    capacity_override_reason: c.capacity_override_reason || null,
+    // admit_student fills amount, installments, frequency and due day from the structure.
+    fees: c.fee_structure_ids.map((id) => ({ fee_structure_id: id, start_date: c.admission_date })),
+    create_parent_login: c.create_parent_login,
+    create_student_login: false,
+  }));
+  try {
+    const r = await api<{ message: string; results: BulkAdmitResult[] }>("/students/admit-bulk", { method: "POST", body: { items } });
+    revalidatePath("/admin/students");
+    return { ok: true, message: r.message, data: { results: r.results } };
   } catch (e) {
     return { ok: false, error: friendlyError(e) };
   }

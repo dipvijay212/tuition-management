@@ -10,17 +10,19 @@ import { Button } from "@/components/ui/button";
 import { FeeStructureDialog } from "@/features/fees/fee-structure-dialog";
 import { RecordPaymentDialog, type StudentOption } from "@/features/fees/record-payment-dialog";
 import { formatINR, titleCase, todayIn } from "@/lib/utilities/format";
+import { pageParams } from "@/lib/utilities/query";
 
 export const metadata: Metadata = { title: "Fees Management" };
 
-export default async function AdminFeesPage() {
+export default async function AdminFeesPage(props: PageProps<"/admin/fees">) {
   await requireRole("admin");
+  const { page, pageSize, from, to } = pageParams(await props.searchParams);
   type Stu = { id: string; full_name: string; admission_no: string; phone: string | null; classes: { name: string } | null };
   type Structure = Pick<Tables<"fee_structures">, "id" | "name" | "fee_type" | "category" | "total_amount" | "installments" | "default_due_day" | "discount_eligible" | "status"> & { classes: { name: string } | null };
   const { structures, classes, obligations: allObligations } = await api<{
     structures: Structure[];
     classes: { id: string; name: string }[];
-    obligations: { student_id: string; net_amount: number; amount_paid: number; status: string; students: Stu | null }[];
+    obligations: { student_id: string; net_amount: number; amount_paid: number; students: Stu | null }[]; // one row per student
   }>("/fees/overview");
 
   // Aggregate total assigned fees, total paid, and net balance across ALL obligations per student
@@ -153,8 +155,11 @@ export default async function AdminFeesPage() {
           </Button>
         </div>
         <DataTable
-          rows={allStudentBalances}
+          rows={allStudentBalances.slice(from, to + 1)}
           rowKey={(r) => r.id}
+          total={allStudentBalances.length}
+          page={page}
+          pageSize={pageSize}
           empty={{
             title: "No student fees assigned yet",
             description: "Fee obligations are automatically created when students are admitted or assigned courses.",

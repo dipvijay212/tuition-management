@@ -65,8 +65,8 @@ export default async function AdminAttendancePage(props: PageProps<"/admin/atten
   // 1. Active classes with their batch and student counts.
   type ClassRow = Pick<Tables<"classes">, "id" | "name" | "description" | "sort_order" | "status"> & {
     academic_years: { name: string } | null;
-    batches: { id: string; status: string }[];
-    students: { id: string; status: string }[];
+    batch_count: number;
+    student_count: number;
   };
   // When a class is selected, its detail loads in parallel with the class list.
   const detailP = selectedClassId ? loadClassDetail(selectedClassId, sp) : null;
@@ -79,8 +79,8 @@ export default async function AdminAttendancePage(props: PageProps<"/admin/atten
     description: c.description,
     status: c.status,
     academic_year: c.academic_years?.name,
-    batchCount: c.batches?.filter((b) => b.status === "active").length ?? 0,
-    studentCount: c.students?.filter((s) => s.status === "active").length ?? 0,
+    batchCount: c.batch_count ?? 0,
+    studentCount: c.student_count ?? 0,
   }));
 
   // =========================================================================
