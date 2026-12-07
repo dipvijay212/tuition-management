@@ -58,9 +58,11 @@ export const savePolicies = makeAction({
     email_enabled: bool,
     min_password_length: z.coerce.number().int().min(8).max(64),
     show_birthdays: bool,
+    upi_id: optionalText.refine((v) => !v || /^[A-Za-z0-9._-]{2,255}@[A-Za-z][A-Za-z0-9]{1,63}$/.test(v), "Enter a valid UPI ID, e.g. shreeclasses@okaxis"),
+    upi_payee_name: optionalText,
   }).refine((v) => v.late_fee_type !== "percent" || v.late_fee_value <= 100, { path: ["late_fee_value"], message: "Percentage cannot exceed 100" }),
   handler: async (v) => {
-    await api("/settings/policies", { method: "PATCH", body: { ...v, receipt_footer: v.receipt_footer ?? null } });
+    await api("/settings/policies", { method: "PATCH", body: { ...v, receipt_footer: v.receipt_footer ?? null, upi_id: v.upi_id ?? null, upi_payee_name: v.upi_payee_name ?? null } });
     revalidatePath("/admin/settings");
     return { ok: true, message: "Settings saved" };
   },
@@ -147,6 +149,32 @@ export async function saveParentLogin(input: { mode: "invite" | "common_password
     revalidatePath("/admin/settings");
     revalidatePath("/admin/students", "layout");
     return { ok: true, message: r.message };
+  } catch (e) {
+    return { ok: false, error: friendlyError(e) };
+  }
+}
+
+export type ParentLoginSummary = { institute_code: string; mode: "invite" | "common_password"; password_set: boolean; total_missing: number; classes: { id: string; name: string; missing: number }[] };
+export type ParentLoginBatch = { created: number; linked: number; failed: { name: string; phone: string; error: string }[]; next: string | null };
+
+/** How many parents of active students still have no login (total and per class). */
+export async function getParentLoginSummary(): Promise<{ ok: true; data: ParentLoginSummary } | { ok: false; error: string }> {
+  try {
+    await assertRole("admin");
+    return { ok: true, data: await api<ParentLoginSummary>("/students/parent-logins/summary") };
+  } catch (e) {
+    return { ok: false, error: friendlyError(e) };
+  }
+}
+
+/** Creates common-password logins for the next batch of parents; call again with `next` until it is null. */
+export async function createParentLoginsBatch(input: { class_id: string | null; after: string | null }): Promise<{ ok: true; data: ParentLoginBatch } | { ok: false; error: string }> {
+  try {
+    await assertRole("admin");
+    const v = z.object({ class_id: z.uuid().nullable(), after: z.uuid().nullable() }).parse(input);
+    const data = await api<ParentLoginBatch>("/students/parent-logins", { method: "POST", body: { ...v, limit: 20 } });
+    if (!data.next) revalidatePath("/admin/students", "layout");
+    return { ok: true, data };
   } catch (e) {
     return { ok: false, error: friendlyError(e) };
   }

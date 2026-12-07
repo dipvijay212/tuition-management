@@ -254,3 +254,22 @@ export async function platformLogoutAction() {
 }
 
 export const registerInstituteAction = setupAction;
+
+export type SetPasswordState = { error?: string; done?: { message: string; email: string | null; institute_code: string | null } } | undefined;
+
+/** /set-password: set a password with a link from the platform portal. No session cookie is set or changed. */
+export async function setPasswordByLinkAction(_: SetPasswordState, form: FormData): Promise<SetPasswordState> {
+  const token = String(form.get("token") ?? "");
+  const password = String(form.get("password") ?? "");
+  const confirm = String(form.get("confirm") ?? "");
+  if (!token) return { error: "This link is invalid. Ask for a new one." };
+  const parsed = passwordSchema(8).safeParse(password);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (password !== confirm) return { error: "Passwords do not match." };
+  try {
+    const r = await api<{ message: string; email: string | null; institute_code: string | null }>("/auth/set-password-by-link", { method: "POST", token: null, body: { token, password } });
+    return { done: r };
+  } catch (e) {
+    return { error: errorOf(e) };
+  }
+}

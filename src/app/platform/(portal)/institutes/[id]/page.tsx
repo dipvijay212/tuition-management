@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate, formatDateTime, formatINR, titleCase } from "@/lib/utilities/format";
 import { ACCESS, bytesText, limitText, storageText, type Access } from "@/features/platform/format";
+import { PasswordLinkDialog } from "@/features/platform/password-link-dialog";
 import { EditInstituteDialog, EditSubscriptionDialog, RenewDialog, StatusDialog, type PlanOption, type Sub } from "@/features/platform/institute-dialogs";
 
 export const metadata: Metadata = { title: "Institute" };
@@ -40,6 +41,7 @@ function eventText(e: Detail["events"][number]) {
     case "suspended": return `Suspended: ${d.reason}`;
     case "reactivated": return `Reactivated: ${d.reason}`;
     case "profile_changed": return "Name / code changed";
+    case "admin_password_link": return `Password reset link generated for ${d.name || d.email || "an admin"}`;
     default: return titleCase(e.event);
   }
 }
@@ -123,6 +125,7 @@ export default async function InstituteDetail(props: { params: Promise<{ id: str
                   <li key={ad.id} className="text-sm">
                     <div className="flex items-center gap-2 font-medium">{ad.name || "—"} <StatusBadge status={ad.status} /></div>
                     <div className="text-xs text-muted-foreground">{[ad.email, ad.phone].filter(Boolean).join(" · ")}</div>
+                    <div className="mt-1"><PasswordLinkDialog instituteId={d.institute.id} userId={ad.id} name={ad.name} /></div>
                   </li>
                 ))}
               </ul>

@@ -29,7 +29,7 @@ export function EnrollDialog({ batchId, today, seatsLeft }: { batchId: string; t
     const t = setTimeout(async () => {
       const r = await searchEnrollableStudents(batchId, q);
       if (!cancelled) { setResults(r); setLoading(false); }
-    }, 250);
+    }, q ? 250 : 0); // wait only while typing; load the class list straight away on open
     return () => { cancelled = true; clearTimeout(t); };
   }, [q, open, batchId]);
 
@@ -48,7 +48,7 @@ export function EnrollDialog({ batchId, today, seatsLeft }: { batchId: string; t
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Enroll students</DialogTitle>
-          <DialogDescription>{seatsLeft === null ? "No capacity limit." : `${Math.max(0, seatsLeft)} seat(s) left.`} Only active students not already in this batch are shown.</DialogDescription>
+          <DialogDescription>{seatsLeft === null ? "No capacity limit." : `${Math.max(0, seatsLeft)} seat(s) left.`} Showing all active students of this batch&apos;s class who are not in this batch yet.</DialogDescription>
         </DialogHeader>
         <Input placeholder="Search name or admission no." value={q} onChange={(e) => { setQ(e.target.value); setLoading(true); }} aria-label="Search students" />
         <div className="max-h-64 overflow-y-auto rounded-lg border">

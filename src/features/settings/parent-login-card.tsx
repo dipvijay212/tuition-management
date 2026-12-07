@@ -42,7 +42,7 @@ export function ParentLoginCard({ mode: initialMode, passwordSet, passwordUpdate
     <Card>
       <CardHeader>
         <CardTitle>Parent portal login</CardTitle>
-        <CardDescription>How parents get their login when a student is admitted. You can also create or reset a parent&apos;s login from the student profile.</CardDescription>
+        <CardDescription>How parents get their login when a student is admitted. You can also create or reset a parent&apos;s login from the student profile, or create them all at once below.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         {error && <FormAlert error={error} />}

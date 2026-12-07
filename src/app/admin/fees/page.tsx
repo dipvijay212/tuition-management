@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MessageCircle } from "lucide-react";
 import { requireRole } from "@/lib/auth/session";
 import { api } from "@/lib/api/server";
 import type { Tables } from "@/types/database";
@@ -77,6 +78,9 @@ export default async function AdminFeesPage(props: PageProps<"/admin/fees">) {
   const actions = (
     <div className="flex flex-wrap items-center gap-2">
       <RecordPaymentDialog students={eligibleStudents} defaultDate={today} />
+      <Button variant="outline" nativeButton={false} render={<Link href="/admin/fees/reminders" />}>
+        <MessageCircle /> WhatsApp reminders
+      </Button>
       <FeeStructureDialog classes={classes ?? []} />
     </div>
   );

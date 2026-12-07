@@ -18,6 +18,7 @@ import { formatDate, DAYS } from "@/lib/utilities/format";
 import { saveAcademicYear, saveEmailSettings, saveGradingRules, saveInstituteProfile, savePolicies } from "./actions";
 import { TestEmailDialog } from "./test-email-dialog";
 import { ParentLoginCard } from "./parent-login-card";
+import { BulkParentLoginsCard } from "./bulk-parent-logins-card";
 import type { Tables } from "@/types/database";
 import type { SmtpStatus } from "./types";
 
@@ -162,6 +163,13 @@ export function SettingsTabs({ institute, settings: s, years, grades, smtpConfig
                   <Toggle name="email_enabled" label="Also send email notifications" defaultChecked={s.email_enabled} hint="Sent through the SMTP account configured on the server." />
                 </CardContent>
               </Card>
+              <Card>
+                <CardHeader><CardTitle>UPI payments</CardTitle><CardDescription>With a UPI ID set, WhatsApp fee reminders include a pay link. Parents pay to this UPI ID from any UPI app and send the transaction ID; you confirm it under Payments → UPI payments. A business / merchant UPI ID works best.</CardDescription></CardHeader>
+                <CardContent className="grid gap-4 md:grid-cols-2">
+                  <Field label="Institute UPI ID" name="upi_id" hint="e.g. shreeclasses@okaxis. Leave empty to turn off pay links." error={errors.upi_id}><Input id="upi_id" name="upi_id" defaultValue={s.upi_id ?? ""} placeholder="name@bank" autoComplete="off" /></Field>
+                  <Field label="Name shown in the UPI app" name="upi_payee_name" hint="Usually the bank account name. Defaults to the institute name." error={errors.upi_payee_name}><Input id="upi_payee_name" name="upi_payee_name" defaultValue={s.upi_payee_name ?? ""} /></Field>
+                </CardContent>
+              </Card>
               <SubmitButton pendingText="Saving…">Save settings</SubmitButton>
             </>
           )}
@@ -175,6 +183,10 @@ export function SettingsTabs({ institute, settings: s, years, grades, smtpConfig
           passwordUpdatedAt={parentPassword.updated_at}
           minLength={s.min_password_length}
         />
+        {/* Remounts (and re-checks) after the login method or common password is saved above. */}
+        <div className="mt-6">
+          <BulkParentLoginsCard key={`${s.parent_login_mode}-${parentPassword.set}-${parentPassword.updated_at}`} />
+        </div>
       </TabsContent>
 
       <TabsContent value="email">

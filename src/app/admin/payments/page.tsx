@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Smartphone } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/session";
 import { api } from "@/lib/api/server";
 import type { Json, Tables } from "@/types/database";
@@ -42,10 +45,15 @@ export default async function AdminPaymentsPage(props: PageProps<"/admin/payment
   const eligibleStudents = Array.from(studentMap.values()).filter((s) => s.outstanding > 0);
 
   const actions = (
-    <RecordPaymentDialog
-      students={eligibleStudents}
-      defaultDate={todayIn()}
-    />
+    <>
+      <Button variant="outline" nativeButton={false} render={<Link href="/admin/payments/upi" />}>
+        <Smartphone /> UPI payments to confirm
+      </Button>
+      <RecordPaymentDialog
+        students={eligibleStudents}
+        defaultDate={todayIn()}
+      />
+    </>
   );
 
   return (

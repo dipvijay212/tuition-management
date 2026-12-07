@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Users, GraduationCap, School, Layers, BookOpen, CalendarCheck, Wallet, Receipt,
   ClipboardList, Trophy, NotebookPen, FolderOpen, Landmark, BarChart3, Bell, UserCog, Settings,
-  ScrollText, Megaphone, UserCircle, Baby, CreditCard, type LucideIcon,
+  ScrollText, Megaphone, UserCircle, Baby, CreditCard, Smartphone, type LucideIcon,
 } from "lucide-react";
 import type { AppRole, Feature } from "@/lib/auth/session";
 
@@ -22,7 +22,8 @@ export const NAVIGATION: Record<AppRole, NavItem[]> = {
     { label: "Subjects", href: "/admin/subjects", icon: BookOpen, ready: true },
     { label: "Attendance", href: "/admin/attendance", icon: CalendarCheck, ready: true },
     { label: "Fees Management", href: "/admin/fees", icon: Wallet, ready: true },
-    { label: "Payments", href: "/admin/payments", icon: Receipt, ready: true },
+    { label: "Payments", href: "/admin/payments", icon: Receipt, ready: true, exact: true },
+    { label: "UPI Payments", href: "/admin/payments/upi", icon: Smartphone, ready: true },
     { label: "Examinations", href: "/admin/examinations", icon: ClipboardList, ready: true, feature: "exams" },
     { label: "Results", href: "/admin/results", icon: Trophy, ready: true, feature: "exams" },
     { label: "Homework", href: "/admin/homework", icon: NotebookPen, ready: true, feature: "homework" },

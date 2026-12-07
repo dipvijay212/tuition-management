@@ -116,3 +116,16 @@ export const savePlan = platformAction(
   },
   ["features"],
 );
+
+/** Creates a one-hour link (shown here, not emailed) where a new password for an institute admin can be set. */
+export async function createAdminPasswordLink(instituteId: string, userId: string): Promise<{ ok: true; link: string; expires_at: string } | { ok: false; error: string }> {
+  try {
+    await assertPlatform();
+    const ids = z.object({ instituteId: z.uuid(), userId: z.uuid() }).parse({ instituteId, userId });
+    const r = await api<{ link: string; expires_at: string }>(`/platform/institutes/${ids.instituteId}/admins/${ids.userId}/password-link`, { method: "POST" });
+    revalidatePath(`/platform/institutes/${ids.instituteId}`);
+    return { ok: true, ...r };
+  } catch (e) {
+    return { ok: false, error: e instanceof ApiError ? e.message : friendlyError(e) };
+  }
+}
